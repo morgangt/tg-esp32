@@ -35,15 +35,27 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
   esp32s3:
-    name: esp-idf (esp32s3)
+    name: esp-idf (esp32s3 app)
     runs-on: ubuntu-24.04
-    if: hashFiles('app/main/CMakeLists.txt') != ''
     container: espressif/idf:v5.4.1
+    env:
+      FREEINK_SDK_COMMIT: fe8d01fd4ceaa18fa60f9eed5d2577f25d7103d8
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch FreeInk SDK (pinned)
+        shell: bash
+        run: |
+          git init -q /opt/freeink-sdk
+          cd /opt/freeink-sdk
+          git remote add origin https://github.com/Free-Ink/freeink-sdk.git
+          git fetch -q --depth 1 origin "$FREEINK_SDK_COMMIT"
+          git checkout -q FETCH_HEAD
       - name: Build Telegram app image
         shell: bash
+        env:
+          FREEINK_SDK_PATH: /opt/freeink-sdk
         run: |
           . $IDF_PATH/export.sh
           cd app
           idf.py set-target esp32s3 build
+          ls -l build/*.bin

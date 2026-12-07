@@ -80,7 +80,7 @@ LaunchResult prepareLaunch(ImageSource& src, FlashOps& flash, KvStore& kv, const
   // 3. Same image already in the slot? The signed app digest is compared with
   //    the digest of the slot contents, so no copy and no SD pass is needed.
   uint8_t have[32];
-  bool same = flash.slotDigest(target, have) && std::memcmp(have, t.appDigest, 32) == 0;
+  bool same = flash.slotDigest(target, t.imageSize, have) && std::memcmp(have, t.appDigest, 32) == 0;
 
   if (!same) {
     std::vector<uint8_t> buf(chunk ? chunk : 4096);
@@ -104,7 +104,7 @@ LaunchResult prepareLaunch(ImageSource& src, FlashOps& flash, KvStore& kv, const
       r.status = LaunchStatus::FlashError;
       return r;
     }
-    if (!flash.slotDigest(target, have) || std::memcmp(have, t.appDigest, 32) != 0) {
+    if (!flash.slotDigest(target, t.imageSize, have) || std::memcmp(have, t.appDigest, 32) != 0) {
       r.status = LaunchStatus::FlashError;
       return r;
     }

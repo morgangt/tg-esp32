@@ -1,5 +1,5 @@
 # Telegram app UI (platform independent): canvas, fonts, screens.
-set(TGAPP_SRCS src/app.cpp src/canvas.cpp src/fonts/font_data.cpp)
+set(TGAPP_SRCS src/app.cpp src/canvas.cpp src/crosspoint_wifi.cpp src/fonts/font_data.cpp)
 if(ESP_PLATFORM)
   idf_component_register(SRCS ${TGAPP_SRCS} INCLUDE_DIRS include REQUIRES tgreader qrcode)
 else()

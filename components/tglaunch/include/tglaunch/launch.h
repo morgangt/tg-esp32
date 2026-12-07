@@ -24,7 +24,10 @@ class FlashOps {
   virtual ~FlashOps() = default;
   virtual int runningSlot() = 0;                          // -1 if unknown
   virtual size_t slotSize(int slot) = 0;
-  virtual bool slotDigest(int slot, uint8_t out[32]) = 0;  // false: no valid image
+  // SHA-256 the image in `slot` carries (its last 32 bytes) after checking it
+  // matches the first imageSize-32 bytes; false if the slot holds no valid
+  // image of that size.
+  virtual bool slotDigest(int slot, size_t imageSize, uint8_t out[32]) = 0;
   virtual bool beginWrite(int slot, size_t imageSize) = 0;
   virtual bool write(const uint8_t* data, size_t n) = 0;
   virtual bool endWrite() = 0;                            // validates the image

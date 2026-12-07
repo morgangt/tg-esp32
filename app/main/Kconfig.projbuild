@@ -1,0 +1,11 @@
+menu "Telegram app"
+    config TGAPP_UTC_OFFSET_MIN
+        int "UTC offset for date labels, minutes"
+        default 180
+    config TGAPP_IDLE_SLEEP_S
+        int "Return to CrossPoint and sleep after this many idle seconds"
+        default 600
+    config TGAPP_TEST_DC
+        bool "Use the Telegram test environment"
+        default n
+endmenu

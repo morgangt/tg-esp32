@@ -14,9 +14,17 @@ namespace tglaunch {
 
 class EspFlashOps final : public FlashOps {
  public:
+  // Raw (default): esp_partition erase/write, our own read-back SHA-256
+  // check and a direct otadata switch, like CrossPoint's own SD/OTA updater.
+  // Verified: esp_ota_begin/end, esp_partition_get_sha256 and
+  // esp_ota_set_boot_partition, which run esp_image_verify (it misreads
+  // eFuse block revisions on some Xteink units).
+  enum class Mode : uint8_t { Raw, Verified };
+  explicit EspFlashOps(Mode mode = Mode::Raw) : mode_(mode) {}
+
   int runningSlot() override;
   size_t slotSize(int slot) override;
-  bool slotDigest(int slot, uint8_t out[32]) override;
+  bool slotDigest(int slot, size_t imageSize, uint8_t out[32]) override;
   bool beginWrite(int slot, size_t imageSize) override;
   bool write(const uint8_t* data, size_t n) override;
   bool endWrite() override;
@@ -25,7 +33,10 @@ class EspFlashOps final : public FlashOps {
   void markRunningValid() override;
 
  private:
+  Mode mode_;
   esp_ota_handle_t handle_ = 0;
+  const esp_partition_t* part_ = nullptr;
+  size_t offset_ = 0, erased_ = 0, size_ = 0;
   bool open_ = false;
 };
 

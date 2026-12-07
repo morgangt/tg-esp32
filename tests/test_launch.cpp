@@ -14,6 +14,7 @@
 
 #include "test.h"
 #include "tglaunch/launch.h"
+#include "tglaunch/ota_select.h"
 
 using namespace tglaunch;
 using Bytes = std::vector<uint8_t>;
@@ -122,7 +123,7 @@ struct FakeFlash : FlashOps {
 
   int runningSlot() override { return running; }
   size_t slotSize(int) override { return cap; }
-  bool slotDigest(int s, uint8_t out[32]) override {
+  bool slotDigest(int s, size_t, uint8_t out[32]) override {
     const Bytes& b = slot[s];
     if (b.size() < 64 || b[0] != 0xE9) return false;
     uint8_t h[32];
@@ -147,7 +148,7 @@ struct FakeFlash : FlashOps {
   }
   bool endWrite() override {
     uint8_t tmp[32];
-    bool ok = slotDigest(writing, tmp);
+    bool ok = slotDigest(writing, 0, tmp);
     writing = -1;
     return ok;
   }
@@ -275,7 +276,7 @@ TEST(l3_power_loss_during_copy) {
   CHECK(r.status == LaunchStatus::FlashError);
   CHECK_EQ(fl.boot, 0);  // CrossPoint still boots
   uint8_t d[32];
-  CHECK(!fl.slotDigest(1, d));  // half-written slot is invalid
+  CHECK(!fl.slotDigest(1, 40000, d));  // half-written slot is invalid
   fl.failAfterBytes = -1;
   r = prepareLaunch(src, fl, kv, &s.pub, 1);
   CHECK(r.status == LaunchStatus::ReadyToReboot && r.copied);
@@ -337,6 +338,36 @@ TEST(l4_boot_guard_attempts) {
   CHECK_EQ(g.returnSlot(), 0);
   kv.m["ret"] = 1;  // equals running slot: ignored
   CHECK_EQ(g.returnSlot(), 0);
+}
+
+TEST(otadata_planning) {
+  CHECK_EQ(otaSeqCrc(1), 0x4743989au);  // bytes 9a 98 43 47 in real otadata dumps
+  CHECK_EQ(otaSeqCrc(2), 0x55f63774u);
+  OtaSelectEntry cur[2];
+  std::memset(cur, 0xFF, sizeof cur);  // erased otadata: factory/ota_0
+  CHECK_EQ(activeEntry(cur), -1);
+  int sector = -1;
+  OtaSelectEntry e;
+  REQUIRE(planOtaSwitch(cur, 1, 2, sector, e));
+  CHECK_EQ(e.seq, 2u);
+  CHECK_EQ(sector, 0);
+  cur[0] = e;
+  CHECK_EQ(bootSlotOf(cur, 2), 1);
+  REQUIRE(planOtaSwitch(cur, 0, 2, sector, e));
+  CHECK_EQ(e.seq, 3u);
+  CHECK_EQ(sector, 1);
+  cur[1] = e;
+  CHECK_EQ(bootSlotOf(cur, 2), 0);
+  // A corrupt CRC or an invalid state is ignored.
+  cur[1].crc ^= 1;
+  CHECK_EQ(bootSlotOf(cur, 2), 1);
+  cur[1].crc ^= 1;
+  cur[1].state = kOtaStateInvalid;
+  CHECK_EQ(bootSlotOf(cur, 2), 1);
+  REQUIRE(planOtaSwitch(cur, 1, 2, sector, e));
+  CHECK_EQ(e.seq, 4u);  // above active seq 2, maps to slot 1
+  CHECK_EQ(sector, 1);  // active entry is in sector 0
+  CHECK(!planOtaSwitch(cur, 2, 2, sector, e));
 }
 
 TEST(python_tool_cross_check) {
