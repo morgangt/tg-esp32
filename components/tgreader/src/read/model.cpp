@@ -1,5 +1,7 @@
 #include "read/model.h"
 
+#include <cstdint>
+
 #include <algorithm>
 
 #include "read/text.h"
@@ -316,7 +318,8 @@ bool buildMessage(MsgCtx& ctx, const tl::Object* m, Message& out) {
   int32_t ttl = service ? (*m)[fs::ttl_period].asInt() : (*m)[fm::ttl_period].asInt();
   if (ttl > 0) {
     out.ttlPeriod = ttl;
-    out.expiresAt = out.date + ttl;
+    int64_t exp = int64_t(out.date) + ttl;  // hostile values must not overflow
+    out.expiresAt = exp > INT32_MAX ? INT32_MAX : int32_t(exp);
     if (ctx.serverNow > 0 && out.expiresAt <= ctx.serverNow) return false;  // already deleted
   }
 

@@ -9,7 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(TGR_SANITIZE "Build with ASan and UBSan" OFF)
-option(TGR_FUZZ "Build libFuzzer targets (clang only)" OFF)
+option(TGR_FUZZ "Build fuzz targets (libFuzzer with clang, standalone driver otherwise)" OFF)
 option(TGR_TESTS "Build tests" ON)
 set(TGR_MBEDTLS_URL
     "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.5/mbedtls-3.6.5.tar.bz2"
@@ -19,9 +19,12 @@ if(TGR_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
   add_link_options(-fsanitize=address,undefined)
 endif()
-if(TGR_FUZZ)
-  add_compile_options(-fsanitize=fuzzer-no-link,address,undefined)
-  add_link_options(-fsanitize=address,undefined)
+if(TGR_FUZZ AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-fsanitize=fuzzer-no-link)
+  if(NOT TGR_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined)
+    add_link_options(-fsanitize=address,undefined)
+  endif()
 endif()
 
 # ---- mbedTLS (same 3.6 LTS line as ESP-IDF 5.x) ----
@@ -39,6 +42,7 @@ FetchContent_MakeAvailable(mbedtls)
 find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
 
+add_subdirectory(components/qrcode)
 add_subdirectory(components/tgreader)
 
 if(TGR_TESTS)

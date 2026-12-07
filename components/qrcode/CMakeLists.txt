@@ -1,0 +1,7 @@
+if(ESP_PLATFORM)
+  idf_component_register(SRCS src/qrcode.cpp INCLUDE_DIRS include)
+else()
+  add_library(qrcode STATIC src/qrcode.cpp)
+  target_include_directories(qrcode PUBLIC include)
+  target_compile_features(qrcode PUBLIC cxx_std_17)
+endif()

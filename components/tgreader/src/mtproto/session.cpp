@@ -1,11 +1,10 @@
 #include "mtproto/session.h"
 
-#include <zlib.h>
-
 #include <algorithm>
 #include <cstring>
 
 #include "crypto/crypto.h"
+#include "mtproto/inflate.h"
 #include "tl/tl.h"
 
 namespace tgr::mt {
@@ -179,38 +178,7 @@ void Session::sendAcks() {
   sendEncrypted(ByteView(w.buffer()), false, id);
 }
 
-bool Session::inflate(ByteView packed, LargeBuf& out) {
-  z_stream zs;
-  std::memset(&zs, 0, sizeof zs);
-  zs.zalloc = [](voidpf, uInt items, uInt size) -> voidpf {
-    return mem::allocLarge(size_t(items) * size);
-  };
-  zs.zfree = [](voidpf, voidpf p) { mem::freeLarge(p); };
-  if (inflateInit2(&zs, 15 + 32) != Z_OK) return false;
-  out.clear();
-  zs.next_in = const_cast<Bytef*>(packed.data());
-  zs.avail_in = uInt(packed.size());
-  bool ok = false;
-  for (;;) {
-    size_t have = out.size();
-    size_t step = 16 * 1024;
-    if (have >= lim_.maxInflated) break;  // limit reached before stream end
-    if (have + step > lim_.maxInflated) step = lim_.maxInflated - have;
-    if (!out.resize(have + step)) break;
-    zs.next_out = out.data() + have;
-    zs.avail_out = uInt(step);
-    int r = ::inflate(&zs, Z_NO_FLUSH);
-    out.resize(have + step - zs.avail_out);
-    if (r == Z_STREAM_END) {
-      ok = true;
-      break;
-    }
-    if (r != Z_OK && r != Z_BUF_ERROR) break;
-    if (r == Z_BUF_ERROR && zs.avail_in == 0) break;
-  }
-  inflateEnd(&zs);
-  return ok;
-}
+bool Session::inflate(ByteView packed, LargeBuf& out) { return inflateBounded(packed, out, lim_.maxInflated); }
 
 ErrorCode Session::processMessage(uint64_t msgId, int32_t seqno, ByteView body, Pending* p, int depth) {
   if (seqno & 1) {

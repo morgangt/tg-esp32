@@ -5,6 +5,7 @@ set(TGR_CORE_SRCS
   src/mtproto/builtin.cpp
   src/mtproto/transport.cpp
   src/mtproto/session.cpp
+  src/mtproto/inflate.cpp
   src/mtproto/handshake.cpp
   src/api/requests.cpp
   src/storage/session_store.cpp

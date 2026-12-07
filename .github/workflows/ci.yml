@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  host:
+    name: host (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release
+            flags: -DCMAKE_BUILD_TYPE=Release
+          - name: asan-ubsan-fuzz
+            flags: -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTGR_SANITIZE=ON -DTGR_FUZZ=ON
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build zlib1g-dev libzbar0 python3-cryptography
+      - name: Generated TL tables are up to date
+        run: |
+          python3 tools/tlgen.py
+          git diff --exit-code -- components/tgreader/src/tl/gen
+      - name: Configure
+        run: cmake -S . -B build -G Ninja ${{ matrix.flags }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  esp32s3:
+    name: esp-idf (esp32s3)
+    runs-on: ubuntu-24.04
+    if: hashFiles('app/main/CMakeLists.txt') != ''
+    container: espressif/idf:v5.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Telegram app image
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          cd app
+          idf.py set-target esp32s3 build

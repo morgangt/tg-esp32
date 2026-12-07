@@ -14,14 +14,14 @@ using namespace tgr::storage;
 namespace {
 std::string freshDir(const char* name) {
   std::string d = std::string("/tmp/tgr-test-") + name + "-" + std::to_string(::getpid());
-  std::system(("rm -rf " + d + " " + d + ".nvs").c_str());
+  (void)!std::system(("rm -rf " + d + " " + d + ".nvs").c_str());
   return d;
 }
 struct Bench {
   std::string dir;
   LinuxPort port;
   explicit Bench(const char* name) : dir(freshDir(name)), port(dir, dir + ".nvs") {}
-  ~Bench() { std::system(("rm -rf " + dir + " " + dir + ".nvs*").c_str()); }
+  ~Bench() { (void)!std::system(("rm -rf " + dir + " " + dir + ".nvs*").c_str()); }
 };
 
 Record sample(int64_t self, AuthState st = AuthState::Active) {
