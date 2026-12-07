@@ -1,0 +1,15 @@
+build*/
+.cache/
+compile_commands.json
+__pycache__/
+*.pyc
+# application keys and signing keys are never committed (spec 1, 2.6)
+secrets.cmake
+secrets.h
+api_keys.*
+*.pem
+!tools/test-keys/*.pem
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
