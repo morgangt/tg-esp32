@@ -1,6 +1,12 @@
 set(TGR_CORE_SRCS
   src/core/bytes.cpp
   src/core/memory.cpp
+  src/core/errors.cpp
+  src/mtproto/builtin.cpp
+  src/mtproto/transport.cpp
+  src/mtproto/session.cpp
+  src/mtproto/handshake.cpp
+  src/api/requests.cpp
   src/crypto/crypto.cpp
   src/tl/decoder.cpp
   src/tl/gen/tl_gen.cpp

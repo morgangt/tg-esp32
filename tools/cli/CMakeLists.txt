@@ -1,1 +1,2 @@
-# CLI added later
+add_executable(tgr_probe probe.cpp)
+target_link_libraries(tgr_probe PRIVATE tgreader_internal tgreader_port_linux)
