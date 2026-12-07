@@ -57,5 +57,14 @@ jobs:
         run: |
           . $IDF_PATH/export.sh
           cd app
-          idf.py set-target esp32s3 build
+          set +e
+          idf.py set-target esp32s3 build 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            # Run logs need a GitHub login; annotations are visible on the run page.
+            esc() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}'; }
+            echo "::error title=esp-idf errors::$(grep -E -A4 'error:|CMake Error|FAILED:|undefined reference' build.log | head -120 | esc)"
+            echo "::error title=esp-idf log tail::$(tail -60 build.log | esc)"
+            exit $rc
+          fi
           ls -l build/*.bin
