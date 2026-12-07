@@ -11,6 +11,7 @@ Ids for every constructor and method are emitted as constexpr constants (they
 cost nothing in flash); decoding tables are emitted only for the pruned set.
 """
 import argparse
+import os
 import re
 import sys
 
@@ -81,12 +82,28 @@ def ident(name):
     return s + "_" if s in CPP_KEYWORDS else s
 
 
+# Boxed types the library decodes (spec, appendix A). Running the script with no
+# arguments regenerates the committed tables; CI checks that they are in sync.
+DEFAULT_ROOTS = ",".join([
+    "ResPQ", "Server_DH_Params", "Server_DH_inner_data", "Set_client_DH_params_answer",
+    "MsgsAck", "BadMsgNotification", "MsgsStateReq", "MsgsStateInfo", "MsgsAllInfo",
+    "MsgDetailedInfo", "MsgResendReq", "RpcError", "RpcDropAnswer", "FutureSalts", "Pong",
+    "DestroySessionRes", "NewSession", "Config", "auth.LoginToken", "auth.Authorization",
+    "account.Password", "auth.LoggedOut", "messages.Dialogs", "messages.Messages",
+    "Updates", "User", "Bool",
+])
+
+
 def main():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    lib = os.path.join(root, "components", "tgreader")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--schema", nargs="+", required=True)
-    ap.add_argument("--roots", required=True, help="comma separated boxed type names")
-    ap.add_argument("--out-h", required=True)
-    ap.add_argument("--out-cpp", required=True)
+    ap.add_argument("--schema", nargs="+",
+                    default=[os.path.join(lib, "schema", "mtproto.tl"),
+                             os.path.join(lib, "schema", "api.tl")])
+    ap.add_argument("--roots", default=DEFAULT_ROOTS, help="comma separated boxed type names")
+    ap.add_argument("--out-h", default=os.path.join(lib, "src", "tl", "gen", "tl_gen.h"))
+    ap.add_argument("--out-cpp", default=os.path.join(lib, "src", "tl", "gen", "tl_gen.cpp"))
     args = ap.parse_args()
 
     ctors, funcs = parse(args.schema)
