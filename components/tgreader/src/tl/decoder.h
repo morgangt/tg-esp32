@@ -78,6 +78,7 @@ class Decoder {
 
   ErrorCode error() const { return err_; }
   uint32_t objects() const { return objects_; }
+  uint32_t unknownId() const { return unknownId_; }
 
  private:
   bool decodeDesc(Reader& r, uint16_t desc, Value& out, uint32_t depth);
@@ -92,6 +93,7 @@ class Decoder {
   DecodeLimits lim_;
   uint32_t objects_ = 0;
   ErrorCode err_ = ErrorCode::Ok;
+  uint32_t unknownId_ = 0;
 };
 
 // Index of constructor in kCtors, or -1.

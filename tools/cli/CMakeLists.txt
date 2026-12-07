@@ -1,2 +1,5 @@
 add_executable(tgr_probe probe.cpp)
 target_link_libraries(tgr_probe PRIVATE tgreader_internal tgreader_port_linux)
+add_executable(tgr_tldump tldump.cpp)
+target_link_libraries(tgr_tldump PRIVATE tgreader_internal)
+target_compile_definitions(tgr_tldump PRIVATE TGR_TL_NAMES=1)

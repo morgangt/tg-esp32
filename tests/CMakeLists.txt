@@ -7,3 +7,6 @@ endfunction()
 
 tgr_test(test_crypto)
 tgr_test(test_storage)
+tgr_test(test_client)
+target_compile_definitions(test_client PRIVATE TGR_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+set_tests_properties(test_client PROPERTIES TIMEOUT 600)

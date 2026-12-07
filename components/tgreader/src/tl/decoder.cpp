@@ -31,6 +31,7 @@ const Object* Decoder::decodeObject(Reader& r) {
   }
   int idx = findCtor(id);
   if (idx < 0) {
+    unknownId_ = id;
     fail(ErrorCode::SchemaUnsupported);
     return nullptr;
   }
@@ -169,7 +170,10 @@ bool Decoder::decodeDesc(Reader& r, uint16_t descIdx, Value& out, uint32_t depth
       uint32_t id = r.u32();
       if (!r.ok()) return fail(ErrorCode::ProtocolViolation);
       int idx = findCtor(id);
-      if (idx < 0) return fail(ErrorCode::SchemaUnsupported);
+      if (idx < 0) {
+        unknownId_ = id;
+        return fail(ErrorCode::SchemaUnsupported);
+      }
       if (d.kind == DescKind::Boxed && kCtors[idx].type != d.arg) return fail(ErrorCode::ProtocolViolation);
       const Object* o = decodeCtor(r, uint16_t(idx), id, depth + 1);
       if (!o) return false;

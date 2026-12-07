@@ -8,6 +8,13 @@ set(TGR_CORE_SRCS
   src/mtproto/handshake.cpp
   src/api/requests.cpp
   src/storage/session_store.cpp
+  src/auth/srp.cpp
+  src/client/net.cpp
+  src/client/client_impl.cpp
+  src/client/client_read.cpp
+  src/read/peer_cache.cpp
+  src/read/text.cpp
+  src/read/model.cpp
   src/crypto/crypto.cpp
   src/tl/decoder.cpp
   src/tl/gen/tl_gen.cpp

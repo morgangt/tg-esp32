@@ -48,6 +48,47 @@ struct RsaPublicKey {
   std::vector<uint8_t> exponent;  // big-endian
 };
 
+// Placeholder texts used in pages (spec 5.4). Defaults are Russian; override
+// for other UI languages.
+struct Strings {
+  std::string serviceMessage = "Служебное сообщение";
+  std::string hiddenSender = "Скрытый отправитель";
+  std::string deletedAccount = "Удалённый аккаунт";
+  std::string expiringMedia = "Исчезающее медиа";
+  std::string spoilerMask = "░░░";
+  std::string photo = "Фото";
+  std::string video = "Видео";
+  std::string audio = "Аудио";
+  std::string voice = "Голосовое сообщение";
+  std::string videoNote = "Видеосообщение";
+  std::string document = "Файл";
+  std::string sticker = "Стикер";
+  std::string animation = "GIF";
+  std::string poll = "Опрос";
+  std::string webPage = "Ссылка";
+  std::string contact = "Контакт";
+  std::string geo = "Геопозиция";
+  std::string otherMedia = "Медиа";
+  // service actions
+  std::string chatCreated = "Чат создан";
+  std::string titleChanged = "Название изменено";
+  std::string photoChanged = "Фото чата изменено";
+  std::string photoRemoved = "Фото чата удалено";
+  std::string membersAdded = "Новые участники";
+  std::string memberLeft = "Участник вышел";
+  std::string joinedByLink = "Вступление по ссылке";
+  std::string channelCreated = "Канал создан";
+  std::string migrated = "Группа стала супергруппой";
+  std::string pinned = "Сообщение закреплено";
+  std::string historyCleared = "История очищена";
+  std::string call = "Звонок";
+  std::string screenshot = "Снимок экрана";
+  std::string joinedTelegram = "Теперь в Telegram";
+  std::string ttlChanged = "Изменён таймер автоудаления";
+  std::string groupCall = "Групповой звонок";
+  std::string topicCreated = "Создана тема";
+};
+
 struct Config {
   // Application keys (never committed to a public repository, spec 1).
   int32_t apiId = 0;
@@ -74,6 +115,8 @@ struct Config {
   uint32_t maxInflatedBytes = 1024 * 1024;
   uint32_t maxTlDepth = 16;
   uint32_t maxTlObjects = 8192;
+
+  Strings strings;
 
   size_t workerStackBytes = 16 * 1024;
   size_t eventQueueCapacity = 16;
