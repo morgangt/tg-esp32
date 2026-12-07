@@ -43,6 +43,7 @@ find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
 
 add_subdirectory(components/qrcode)
+add_subdirectory(components/tglaunch)
 add_subdirectory(components/tgreader)
 
 if(TGR_TESTS)
