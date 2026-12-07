@@ -35,36 +35,26 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
   esp32s3:
-    name: esp-idf (esp32s3 app)
+    name: esp-idf (esp32s3 library example)
     runs-on: ubuntu-24.04
     container: espressif/idf:v5.4.1
-    env:
-      FREEINK_SDK_COMMIT: fe8d01fd4ceaa18fa60f9eed5d2577f25d7103d8
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch FreeInk SDK (pinned)
+      - name: Build examples/esp32_minimal
         shell: bash
-        run: |
-          git init -q /opt/freeink-sdk
-          cd /opt/freeink-sdk
-          git remote add origin https://github.com/Free-Ink/freeink-sdk.git
-          git fetch -q --depth 1 origin "$FREEINK_SDK_COMMIT"
-          git checkout -q FETCH_HEAD
-      - name: Build Telegram app image
-        shell: bash
-        env:
-          FREEINK_SDK_PATH: /opt/freeink-sdk
         run: |
           . $IDF_PATH/export.sh
-          cd app
+          cd examples/esp32_minimal
           set +e
           idf.py set-target esp32s3 build 2>&1 | tee build.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
             # Run logs need a GitHub login; annotations are visible on the run page.
-            esc() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}'; }
-            echo "::error title=esp-idf errors::$(grep -E -A4 'error:|CMake Error|FAILED:|undefined reference' build.log | head -120 | esc)"
-            echo "::error title=esp-idf log tail::$(tail -60 build.log | esc)"
+            # Drop colour codes and compiler command lines, keep the diagnostics.
+            clean() { sed -e 's/\x1b\[[0-9;]*[mK]//g' build.log | grep -vE '^(ccache )?/opt/esp/tools/|^\[[0-9]+/[0-9]+\]'; }
+            esc() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | cut -c1-400 | awk '{printf "%s%%0A", $0}'; }
+            echo "::error title=esp-idf errors::$(clean | grep -E -A3 'error:|CMake Error|undefined reference|FAILED:' | grep -v '^FAILED' | head -80 | esc)"
+            echo "::error title=esp-idf log tail::$(clean | tail -40 | esc)"
             exit $rc
           fi
           ls -l build/*.bin

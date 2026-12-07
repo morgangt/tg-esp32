@@ -5,6 +5,7 @@
 #include <esp_log.h>
 #include <esp_random.h>
 #include <esp_timer.h>
+#include <dirent.h>
 #include <fcntl.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
@@ -183,8 +184,10 @@ std::string Esp32Port::path(const char* name) const {
 
 StorageStatus Esp32Port::storageStatus() {
   if (opts_.storageProbe) return opts_.storageProbe();
-  struct stat st;
-  if (::stat(opts_.sdMountPoint.c_str(), &st) != 0) return {false, StorageReason::NotMounted};
+  // stat() on a FATFS mount root fails on some IDF versions; opendir() works.
+  DIR* d = ::opendir(opts_.sdMountPoint.c_str());
+  if (!d) return {false, StorageReason::NotMounted};
+  ::closedir(d);
   return {true, StorageReason::None};
 }
 

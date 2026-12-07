@@ -1,7 +1,18 @@
 # Host (Linux) build of esp32-tgreader: library, Linux port, tests, fuzzers, CLI.
 # The ESP32-S3 build uses components/tgreader as an ESP-IDF component instead.
+#
+# Another project can pull this in with add_subdirectory() or FetchContent: it
+# gets the targets tgreader, tgreader_port_linux, tgreader_internal, qrcode and
+# mbedcrypto. Tests and the CLI are then off by default; the fake Telegram server
+# stays usable from ${tgreader_SOURCE_DIR}/tests.
 cmake_minimum_required(VERSION 3.16)
 project(tgreader LANGUAGES C CXX)
+
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+  set(TGR_TOP_LEVEL ON)
+else()
+  set(TGR_TOP_LEVEL OFF)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,7 +21,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(TGR_SANITIZE "Build with ASan and UBSan" OFF)
 option(TGR_FUZZ "Build fuzz targets (libFuzzer with clang, standalone driver otherwise)" OFF)
-option(TGR_TESTS "Build tests" ON)
+option(TGR_TESTS "Build tests" ${TGR_TOP_LEVEL})
+option(TGR_TOOLS "Build the Linux CLI tools" ${TGR_TOP_LEVEL})
 set(TGR_MBEDTLS_URL
     "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.5/mbedtls-3.6.5.tar.bz2"
     CACHE STRING "mbedTLS release tarball (a local file path also works)")
@@ -43,9 +55,7 @@ find_package(ZLIB REQUIRED)
 find_package(Threads REQUIRED)
 
 add_subdirectory(components/qrcode)
-add_subdirectory(components/tglaunch)
 add_subdirectory(components/tgreader)
-add_subdirectory(components/tgapp)
 
 if(TGR_TESTS)
   enable_testing()
@@ -54,4 +64,6 @@ endif()
 if(TGR_FUZZ)
   add_subdirectory(fuzz)
 endif()
-add_subdirectory(tools/cli)
+if(TGR_TOOLS)
+  add_subdirectory(tools/cli)
+endif()

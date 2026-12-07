@@ -1,16 +1,15 @@
 # esp32-tgreader
 
-Читалка Telegram для e-ink ридера Xteink X4 Classic (ESP32-S3) по спецификации v0.7. Есть вход по QR с облачным паролем, зашифрованная сессия на SD, список чатов с архивом и история сообщений. Отправки нет. Код на C++17. Разработка и тесты идут на Linux, тем же ядром, что работает на устройстве.
+Библиотека для чтения Telegram на ESP32-S3 по спецификации v0.7. Есть вход по QR с облачным паролем, зашифрованная сессия на SD, список чатов с архивом и история сообщений. Отправки нет. Код на C++17. Разработка и тесты идут на Linux, тем же ядром, что работает на устройстве.
+
+Приложение для Xteink X4 Classic (интерфейс, прошивка, лаунчер для CrossPoint) живёт в отдельном репозитории `tg-esp32-app` и подключает эту библиотеку.
 
 | Каталог | Что внутри |
 |---|---|
 | [`components/tgreader`](components/tgreader) | Библиотека: своё ядро MTProto 2.0 (abridged, обмен ключами, AES-IGE, соли, контейнеры, `gzip_packed`), TL-декодер по схеме слоя 236, SRP для 2FA, зашифрованное хранилище сессии, фасад `TgClient`, модель сообщений. Порты для Linux и ESP32-S3 |
-| [`components/tgapp`](components/tgapp) | Интерфейс приложения Telegram, не зависящий от платформы: QR, ввод пароля кнопками, подтверждение аккаунта, вкладки «Чаты», «Архив» и «Аккаунт», история. Ещё здесь растровые шрифты с кириллицей и чтение настроек Wi-Fi CrossPoint |
-| [`components/tglaunch`](components/tglaunch) | Формат подписанного `telegram.bin` (ECDSA P-256), логика лаунчера (копирование или пропуск, слот возврата), `BootGuard` и запись `otadata` без `esp_image_verify` |
 | [`components/qrcode`](components/qrcode) | Кодировщик QR без зависимостей |
-| [`app`](app) | Прошивка приложения Telegram для X4C (ESP-IDF, драйвер e-ink из FreeInk SDK) |
-| [`launcher`](launcher) | Пункт «Telegram» для CrossPoint и инструкция по встраиванию |
-| [`tools`](tools) | Генератор TL (`tlgen.py`), шрифтов (`fontgen.py`), подпись образа (`sign/imgsign.py`), CLI для Linux |
+| [`examples/esp32_minimal`](examples/esp32_minimal) | Минимальный пример для ESP32-S3: Wi-Fi, вход по QR в консоли, первая страница чатов |
+| [`tools`](tools) | Генератор TL (`tlgen.py`), CLI для Linux |
 | [`tests`](tests), [`fuzz`](fuzz) | Модульные и сквозные тесты. В тестах используется независимый фейковый сервер Telegram на Python. Цели фаззинга F1 |
 | [`docs`](docs) | [Решения этапа 0](docs/decisions/stage0.md), [состояние MVP](docs/status.md) |
 
@@ -41,27 +40,27 @@ TGR_API_ID=... TGR_API_HASH=... ./build/tools/cli/tgr_cli
 
 QR появится прямо в терминале. Если у аккаунта есть облачный пароль, его спросят без эха. Сессия хранится зашифрованной в `~/.local/share/tgr-cli`. Выход из аккаунта: `--logout`.
 
-## Устройство
+## ESP32-S3
 
-1. Соберите приложение и подпишите образ. Подробности в [`launcher/README.md`](launcher/README.md):
+Библиотека — компонент ESP-IDF (`components/tgreader`, нужен ESP-IDF ≥ 5.1). Пример собирается так:
 
-   ```bash
-   export FREEINK_SDK_PATH=/path/to/freeink-sdk TGR_API_ID=... TGR_API_HASH=...
-   cd app && idf.py set-target esp32s3 build
-   python3 ../tools/sign/imgsign.py sign ~/keys/telegram-image.pem build/tgreader_app.bin telegram.bin
-   ```
+```bash
+export TGR_API_ID=... TGR_API_HASH=...
+cd examples/esp32_minimal
+idf.py set-target esp32s3 menuconfig   # Example: SSID и пароль Wi-Fi
+idf.py build flash monitor
+```
 
-2. Положите `telegram.bin` на карту в `/apps/`.
-3. Встройте лаунчер в CrossPoint с открытым ключом из того же ключа.
+QR рисуется прямо в мониторе порта, облачный пароль вводится там же без эха. Сессия хранится зашифрованной на FAT-разделе во внутренней флеш-памяти.
 
-Wi-Fi приложение берёт из настроек CrossPoint (`/.crosspoint/wifi.json`). «Назад» на главном экране, ошибка или сон возвращают в CrossPoint.
+В своём проекте добавьте `components/tgreader` и `components/qrcode` в `EXTRA_COMPONENT_DIRS`, создайте `Esp32Port` с точкой монтирования SD и вызовите `setEntropySourceActive(true)` после `esp_wifi_start()`.
 
 ## Секреты
 
-- `api_id`/`api_hash` и ключи подписи не коммитятся. Их исключают `.gitignore` и `secrets.cmake`.
+- `api_id`/`api_hash` не коммитятся. Их исключают `.gitignore` и `secrets.cmake`.
 - В журналы не пишутся ключи, пароль, QR-ссылка, текст сообщений и `access_hash`. Пароль хранится в памяти, которая обнуляется.
 - Файл сессии на SD всегда зашифрован (AES-256-GCM, ключ из `devkey` в NVS). Отдельной незашифрованной записи нет. «Забыть аккаунт» уничтожает `devkey`, поэтому старая копия карты не восстанавливается.
 
 ## Сторонний код
 
-mbedTLS (Apache-2.0) и zlib подключаются при сборке. Шрифты DejaVu ([лицензия](components/tgapp/src/fonts/LICENSE-DejaVu.txt)) встроены в виде растров. FreeInk SDK (MIT) подключается снаружи при сборке приложения. Схемы TL взяты из Telegram Desktop.
+mbedTLS (Apache-2.0) и zlib подключаются при сборке. Схемы TL взяты из Telegram Desktop.

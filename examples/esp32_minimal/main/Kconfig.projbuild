@@ -1,0 +1,17 @@
+menu "Example"
+
+config EXAMPLE_WIFI_SSID
+    string "Wi-Fi SSID"
+    default ""
+
+config EXAMPLE_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+    help
+        Stored in sdkconfig, which is git-ignored. Do not commit it.
+
+config EXAMPLE_TEST_DC
+    bool "Use the Telegram test environment"
+    default n
+
+endmenu
