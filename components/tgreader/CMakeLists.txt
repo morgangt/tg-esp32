@@ -7,6 +7,7 @@ set(TGR_CORE_SRCS
   src/mtproto/session.cpp
   src/mtproto/handshake.cpp
   src/api/requests.cpp
+  src/storage/session_store.cpp
   src/crypto/crypto.cpp
   src/tl/decoder.cpp
   src/tl/gen/tl_gen.cpp

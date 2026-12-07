@@ -6,3 +6,4 @@ function(tgr_test name)
 endfunction()
 
 tgr_test(test_crypto)
+tgr_test(test_storage)
