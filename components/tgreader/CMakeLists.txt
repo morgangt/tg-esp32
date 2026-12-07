@@ -27,7 +27,7 @@ if(ESP_PLATFORM)
     INCLUDE_DIRS include port/esp32/include
     PRIV_INCLUDE_DIRS src
     REQUIRES mbedtls
-    PRIV_REQUIRES nvs_flash esp_timer esp_hw_support lwip freertos zlib)
+    PRIV_REQUIRES nvs_flash esp_timer esp_hw_support heap lwip freertos zlib)
   target_compile_options(${COMPONENT_LIB} PRIVATE -fno-exceptions -Wall -Wextra)
 else()
   add_library(tgreader STATIC ${TGR_CORE_SRCS})

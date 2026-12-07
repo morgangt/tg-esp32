@@ -1,0 +1,5 @@
+description: "esp32-tgreader: MTProto Telegram reader library (QR login, dialogs, history)"
+version: "0.7.0"
+dependencies:
+  idf: ">=5.1"
+  espressif/zlib: ">=1.2.13"

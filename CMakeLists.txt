@@ -45,6 +45,7 @@ find_package(Threads REQUIRED)
 add_subdirectory(components/qrcode)
 add_subdirectory(components/tglaunch)
 add_subdirectory(components/tgreader)
+add_subdirectory(components/tgapp)
 
 if(TGR_TESTS)
   enable_testing()
